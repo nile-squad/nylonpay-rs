@@ -1,0 +1,28 @@
+[package]
+name = "nylonpay"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Official Rust SDK for the Nylon Pay payment platform"
+license = "MIT"
+repository = "https://github.com/nile-squad/nylonpay-rs"
+homepage = "https://nylonpay.com"
+readme = "README.md"
+keywords = ["nylonpay", "payments", "mobile-money", "payouts", "sdk"]
+categories = ["api-bindings", "web-programming"]
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures-util = "0.3"
+hex = "0.4"
+hmac = "0.12"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
