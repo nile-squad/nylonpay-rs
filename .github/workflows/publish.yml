@@ -1,0 +1,52 @@
+name: Publish to crates.io
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run checks and dry-run package without uploading
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run unit, conformance, and security tests
+        run: cargo test --verbose
+
+      - name: Verify crate package
+        run: cargo publish --dry-run
+
+      - name: Publish to crates.io
+        if: inputs.dry_run != true
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "Missing CARGO_REGISTRY_TOKEN secret."
+            if [ "$EVENT_NAME" = "release" ]; then
+              echo "Skipping crates.io upload until CARGO_REGISTRY_TOKEN is configured."
+              exit 0
+            fi
+            exit 1
+          fi
+          cargo publish

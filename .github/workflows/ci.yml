@@ -27,3 +27,6 @@ jobs:
 
       - name: Run unit, conformance, and security tests
         run: cargo test --verbose
+
+      - name: Verify crate package
+        run: cargo publish --dry-run
