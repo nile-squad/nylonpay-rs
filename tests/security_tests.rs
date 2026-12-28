@@ -1,4 +1,4 @@
-//! Canonical security test suite (Spec S1-S21) plus v2 HMAC-SHA-512 verification.
+//! Canonical security test suite (Spec S1-S22) plus v2 HMAC-SHA-512 verification.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -9,8 +9,8 @@ use nylonpay::{
     constant_time_eq, create_canonical_payload, create_nylon_pay, create_signature,
     create_signature_v2, generate_nonce, hmac_sha256_hex, hmac_sha512_hex, require_whole_amount,
     verify_response_signature, verify_webhook_signature, GetStatusInput, HttpRequest, HttpResponse,
-    HttpTransport, HttpTransportError, NylonPayClient, NylonPayConfig, SdkErrorReason,
-    VerifyWebhookInput, DISABLE_FRESHNESS_CHECK,
+    HttpTransport, HttpTransportError, NylonMetricsClient, NylonMetricsConfig, NylonPayClient,
+    NylonPayConfig, SdkErrorReason, VerifyWebhookInput, DISABLE_FRESHNESS_CHECK,
 };
 use serde_json::{json, Value};
 
@@ -22,6 +22,7 @@ const NONCE: &str = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
 const TIMESTAMP: &str = "1718976000000";
 
 type MockFn = Arc<dyn Fn(HttpRequest) -> Result<HttpResponse, HttpTransportError> + Send + Sync>;
+type BodyFn = Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>;
 
 struct MockTransport {
     handler: MockFn,
@@ -476,6 +477,56 @@ fn s20_non_integer_amount_rejected() {
     let err = require_whole_amount(500.75).unwrap_err();
     assert_eq!(err.reason, SdkErrorReason::Validation);
     assert!(require_whole_amount(f64::NAN).is_err());
+}
+
+#[tokio::test]
+async fn s22_metrics_client_is_held_to_the_same_checks() {
+    let data = json!({
+        "readAt": "2026-12-27T09:30:00.000Z",
+        "wallets": [{ "country": "UG", "currency": "UGX", "balance": "1250000" }]
+    });
+    let unsigned = data.clone();
+    let foreign = data.clone();
+    let answers: Vec<(&str, BodyFn)> = vec![
+        (
+            "missing signature",
+            Arc::new(move |nonce| {
+                let mut data = unsigned.clone();
+                data["_requestNonce"] = json!(nonce);
+                serde_json::to_vec(&json!({ "status": true, "data": data })).unwrap()
+            }),
+        ),
+        (
+            "wrong signature",
+            Arc::new(move |nonce| signed_response(data.clone(), nonce, "nps_attacker")),
+        ),
+        (
+            "answer to another request",
+            Arc::new(move |_| signed_response(foreign.clone(), &"0".repeat(32), API_SECRET)),
+        ),
+    ];
+
+    for (name, body_for) in answers {
+        let config = NylonMetricsConfig::new(API_KEY, API_SECRET);
+        assert!(!format!("{config:?}").contains(API_SECRET));
+        let transport = MockTransport {
+            handler: Arc::new(move |request| {
+                Ok(HttpResponse {
+                    status: 200,
+                    body: body_for(&request.headers["x-nylon-nonce"]),
+                })
+            }),
+        };
+        let client = NylonMetricsClient::with_transport(config, Arc::new(transport)).unwrap();
+        assert!(!format!("{client:?}").contains(API_SECRET));
+
+        let error = client.get_metrics().await.unwrap_err();
+        assert_eq!(error.reason, SdkErrorReason::Internal, "{name}");
+        assert_eq!(
+            error.message, "Could not verify the server response",
+            "{name}"
+        );
+    }
 }
 
 #[test]

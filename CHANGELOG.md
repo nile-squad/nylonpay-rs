@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.2.0
+
+- `create_nylon_metrics` and `get_metrics`: every wallet in your business with its balance, totals, average processing times, monthly limit and accounts, the same figures as the balance card on your dashboard. It takes a key of the type **Metrics (read only)**, created under API Settings. Nylon Pay answers once every 5 minutes for each business; sooner returns `SdkErrorReason::RateLimit`. Amounts are decimal strings.
+- Every input type implements `Default`, so you write the fields you use and end with `..Default::default()`.
+- Implements Nylon Pay SDK Spec v2.10.0.
+
+## 0.1.0
 
 - Initial Rust SDK implementing Nylon Pay SDK Spec v2.9.1.
 - RFC 8785 (JCS) canonical JSON with UTF-16 code-unit sorting verified against vectors V1-V7.

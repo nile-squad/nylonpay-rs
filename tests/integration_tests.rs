@@ -1,15 +1,17 @@
-//! Canonical integration test suite (Spec I1-I19).
+//! Canonical integration test suite (Spec I1-I22).
 //!
 //! Runs against a live sandbox backend when `NYLONPAY_API_KEY` and
-//! `NYLONPAY_API_SECRET` are set in the environment; skips cleanly offline.
+//! `NYLONPAY_API_SECRET` are set in the environment; skips cleanly offline. I21 and
+//! I22 are live only: they need `NYLONPAY_TEST_MODE=live`, `NYLONPAY_METRICS_KEY`
+//! and `NYLONPAY_METRICS_SECRET`.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use nylonpay::{
-    create_nylon_pay, CollectPaymentInput, Customer, Destination, GetStatusInput,
-    GetTransactionInput, MakePayoutInput, NylonPayClient, NylonPayConfig, SdkErrorReason,
-    VerifyPhoneInput,
+    create_nylon_metrics, create_nylon_pay, CollectPaymentInput, Customer, Destination,
+    GetStatusInput, GetTransactionInput, MakePayoutInput, NylonMetricsClient, NylonMetricsConfig,
+    NylonPayClient, NylonPayConfig, SdkErrorReason, VerifyPhoneInput,
 };
 use uuid::Uuid;
 
@@ -353,4 +355,117 @@ async fn i17_i18_i19_resolve_metadata_roundtrip_and_polling_terminal() {
         .unwrap();
     let final_tx = payment.wait().await.expect("terminal success");
     assert_eq!(final_tx.status, "successful");
+}
+
+/// Live only: a metrics key reads the real business it belongs to.
+fn live_metrics_key() -> Option<(String, String, Option<String>)> {
+    if std::env::var("NYLONPAY_TEST_MODE").ok()? != "live" {
+        return None;
+    }
+    let key = std::env::var("NYLONPAY_METRICS_KEY").ok()?;
+    let secret = std::env::var("NYLONPAY_METRICS_SECRET").ok()?;
+    Some((key, secret, std::env::var("NYLONPAY_BASE_URL").ok()))
+}
+
+fn metrics_client(key: String, secret: String, base_url: Option<String>) -> NylonMetricsClient {
+    let mut config = NylonMetricsConfig::new(key, secret);
+    config.base_url = base_url;
+    create_nylon_metrics(config).expect("valid metrics config")
+}
+
+/// The amount as whole 1/10000 units, so balances add up exactly.
+fn in_small_units(amount: &str) -> i128 {
+    let (whole, decimals) = amount.split_once('.').unwrap_or((amount, ""));
+    format!("{whole}{decimals:0<4}")
+        .parse()
+        .expect("decimal amount")
+}
+
+#[tokio::test]
+async fn i20_a_sandbox_payment_key_cannot_read_metrics() {
+    let Some((key, secret, base_url)) = sandbox_credentials() else {
+        return;
+    };
+    let error = metrics_client(key, secret, base_url)
+        .get_metrics()
+        .await
+        .unwrap_err();
+    assert_eq!(error.reason, SdkErrorReason::Auth);
+}
+
+#[tokio::test]
+async fn i21_account_balances_add_up_to_the_wallet_live_only() {
+    let Some((key, secret, base_url)) = live_metrics_key() else {
+        return;
+    };
+    let result = metrics_client(key, secret, base_url)
+        .get_metrics()
+        .await
+        .unwrap();
+    assert!(!result.wallets.is_empty());
+    for wallet in result.wallets {
+        let accounts_total: i128 = wallet
+            .accounts
+            .iter()
+            .map(|account| in_small_units(&account.balance))
+            .sum();
+        assert_eq!(
+            accounts_total,
+            in_small_units(&wallet.balance),
+            "{}",
+            wallet.currency
+        );
+    }
+}
+
+#[tokio::test]
+async fn i22_a_metrics_key_moves_no_money_live_only() {
+    let Some((key, secret, base_url)) = live_metrics_key() else {
+        return;
+    };
+    let client = fresh_client(key, secret, base_url);
+    let customer = Customer {
+        name: "Test".into(),
+        phone_number: test_phone(),
+        email: None,
+    };
+
+    let collected = client
+        .collect_payment_and_resolve(CollectPaymentInput {
+            amount: 1000,
+            currency: "UGX".into(),
+            customer: customer.clone(),
+            description: "metrics key".into(),
+            reference: None,
+            method: None,
+            bank: None,
+            tags: None,
+            metadata: None,
+            test_outcome: None,
+            prompt: None,
+            sms: None,
+        })
+        .await;
+    assert_eq!(collected.unwrap_err().reason, SdkErrorReason::Auth);
+
+    let paid_out = client
+        .make_payout_and_resolve(MakePayoutInput {
+            amount: 5000,
+            currency: "UGX".into(),
+            customer,
+            destination: Destination {
+                account_holder_name: "Test".into(),
+                account_number: test_phone(),
+                bank_name: None,
+                phone: test_phone(),
+            },
+            description: "metrics key".into(),
+            reference: None,
+            tags: None,
+            metadata: None,
+            test_outcome: None,
+            prompt: None,
+        })
+        .await;
+    assert_eq!(paid_out.unwrap_err().reason, SdkErrorReason::Auth);
 }

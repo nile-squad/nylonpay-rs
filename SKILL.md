@@ -1,11 +1,11 @@
 ---
 name: nylonpay-rust
-description: Use the official Nylon Pay Rust SDK (`nylonpay` crate) for collections, payouts, invoices, transactions, phone verification, and webhook signature verification.
+description: Use the official Nylon Pay Rust SDK (`nylonpay` crate) for collections, payouts, invoices, transactions, phone verification, reading balances and totals, and webhook signature verification.
 ---
 
 # Nylon Pay Rust SDK Skill
 
-Crate: `nylonpay` (Rust 1.75+, Tokio). Spec: v2.9.1.
+Crate: `nylonpay` (Rust 1.75+, Tokio). Spec: v2.10.0.
 
 ## Setup
 
@@ -29,6 +29,25 @@ Use `create_nylon_pay(NylonPayConfig::new(api_key, api_secret))` (thread-safe si
 - `client.verify_phone(input).await` -> `Result<PhoneVerification, SdkError>`
 - `client.create_invoice(input).await` -> `Result<InvoiceResponse, SdkError>`
 - `verify_webhook_signature(VerifyWebhookInput { ... })` -> `bool` (accepts `x-nylon-signature-v2` SHA-512 or `x-nylon-signature` SHA-256 over raw `&[u8]`; never panics)
+
+## Metrics
+
+Balances and totals come from a separate client with its own kind of key, type **Metrics (read only)** under API Settings on the dashboard:
+
+```rust
+let metrics = create_nylon_metrics(NylonMetricsConfig::new(
+    std::env::var("NYLONPAY_METRICS_KEY")?,
+    std::env::var("NYLONPAY_METRICS_SECRET")?,
+))?;
+
+let result = metrics.get_metrics().await?;
+save_balances(&result.wallets, &result.read_at);
+```
+
+- Live only. A payment key or a sandbox key on this client returns `SdkErrorReason::Auth`, and so does a metrics key on `create_nylon_pay`.
+- One read every 5 minutes for each business. Sooner returns `SdkErrorReason::RateLimit`. Read on a schedule, save the answer, and show the saved copy.
+- Amounts are decimal strings such as `"18.75"`. Read them with a decimal type; an `f64` can lose cents.
+- An account `status` is `"active"` or `"suspended"` today. Treat any other value as not active.
 
 ## Critical Rules
 

@@ -46,7 +46,9 @@ fn cache_key(config: &NylonPayConfig) -> String {
     )
 }
 
-fn validate_config(config: &NylonPayConfig) -> Result<(), SdkError> {
+/// Both clients run this before anything is built, so a swapped or missing variable
+/// fails at start-up and not on the first request.
+pub(crate) fn validate_config(config: &NylonPayConfig) -> Result<(), SdkError> {
     if config.api_key.trim().is_empty() {
         return Err(SdkError::validation("apiKey is required"));
     }

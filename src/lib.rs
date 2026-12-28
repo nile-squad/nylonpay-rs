@@ -1,6 +1,6 @@
 //! Official Rust SDK for the [Nylon Pay](https://nylonpay.com) payment platform.
 //!
-//! Implements the Nylon Pay SDK Specification v2.9.1 with RFC 8785 (JCS)
+//! Implements the Nylon Pay SDK Specification v2.10.0 with RFC 8785 (JCS)
 //! canonical signing, fail-closed response signature and nonce verification,
 //! dual HMAC-SHA-512 (v2) and HMAC-SHA-256 (v1) verification, event-driven
 //! [`PaymentInstance`] polling, lifecycle hooks, reachability tracking, and
@@ -9,6 +9,7 @@
 pub mod client;
 pub mod crypto;
 pub mod errors;
+pub mod metrics;
 pub mod payment_instance;
 pub mod reachability;
 pub mod transport;
@@ -23,6 +24,10 @@ pub use crypto::{
     verify_response_signature,
 };
 pub use errors::{parse_error_tail, SdkError, SdkErrorReason};
+pub use metrics::{
+    create_nylon_metrics, AccountBalance, AverageProcessingTime, MerchantMetrics, MonthlyLimit,
+    NylonMetricsClient, NylonMetricsConfig, WalletMetrics,
+};
 pub use payment_instance::{compute_poll_interval, ListenerId, PaymentInstance};
 pub use reachability::{
     REACHABILITY_DOWN_RECHECK, REACHABILITY_PROBE_TIMEOUT, REACHABILITY_SUCCESS_FRESH,

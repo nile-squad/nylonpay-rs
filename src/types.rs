@@ -293,7 +293,7 @@ impl fmt::Debug for NylonPayConfig {
 }
 
 /// Customer details for collections and payouts.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Customer {
     /// Customer full name.
@@ -306,7 +306,7 @@ pub struct Customer {
 }
 
 /// Bank details required when collecting via `method = "bank"`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BankDetails {
     /// Bank account number.
@@ -316,7 +316,7 @@ pub struct BankDetails {
 }
 
 /// Custom SMS sent to the payer when a collection succeeds.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectSms {
     /// Message text (1 to 160 UTF-16 code units after trimming).
@@ -324,7 +324,7 @@ pub struct CollectSms {
 }
 
 /// Input for `collect_payment` and `collect_payment_and_resolve`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectPaymentInput {
     /// Positive integer amount in the smallest currency unit.
@@ -362,7 +362,7 @@ pub struct CollectPaymentInput {
 }
 
 /// Payout destination account.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Destination {
     /// Account holder full name.
@@ -377,7 +377,7 @@ pub struct Destination {
 }
 
 /// Input for `make_payout` and `make_payout_and_resolve`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MakePayoutInput {
     /// Positive integer amount in the smallest currency unit.
@@ -408,7 +408,7 @@ pub struct MakePayoutInput {
 }
 
 /// Input for `get_status`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GetStatusInput {
     /// Transaction reference.
@@ -428,7 +428,7 @@ pub struct GetTransactionInput {
 }
 
 /// Input for `verify_phone`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VerifyPhoneInput {
     /// Phone number in local (Uganda) or international format.
@@ -439,7 +439,7 @@ pub struct VerifyPhoneInput {
 }
 
 /// Line item on a hosted invoice.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InvoiceItem {
     /// Line item description.
@@ -451,7 +451,7 @@ pub struct InvoiceItem {
 }
 
 /// Input for `create_invoice`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateInvoiceInput {
     /// Positive integer invoice total in smallest currency unit.
